@@ -83,6 +83,15 @@
     min-height: 4.1em;
     letter-spacing: .02em;
   }
+  .news-line { display: block; }
+  .news-text.multi .news-line + .news-line { margin-top: .55em; }
+  .news-text.multi .news-line::before {
+    content: "▸";
+    color: var(--accent);
+    font-size: .7em;
+    margin-right: .55em;
+    vertical-align: .15em;
+  }
   .hidden-part { display: inline-block; border-radius: 6px; } /* 通常時は地の文と同化 */
   /* 着弾の瞬間：隠し語 → 時刻表示に変身してポップ */
   .hidden-part.morph {
@@ -484,13 +493,14 @@ function buildVariants(key) {
   for (const [tailYomi, headYomi] of SPLITS[h]) {
     for (const t of TAILS[tailYomi]) {
       for (const hd of HEADS[headYomi]) {
+        // 2文は別々のニュース項目なので改行で区切る（表示は2行、読み上げは段落の間）
         const v = {
-          text: t.text + hd.text,
+          text: t.text + "\n" + hd.text,
           trick: `文末「${t.label}」＋文頭「${hd.label}」→「${tailYomi}」＋「${headYomi}」＝「${YOMI[h]}はん」`,
         };
         // 読みが揺れる部品はTTS用テキストを持つ（マーカー付きのまま連結し、読み上げ時に除去）
         if (t.tts || hd.tts) {
-          v.tts = (t.tts || t.text) + (hd.tts || hd.text);
+          v.tts = (t.tts || t.text) + "\n" + (hd.tts || hd.text);
         }
         variants.push(v);
       }
@@ -587,10 +597,14 @@ function render(key, index) {
   variantIndex = index;
   const v = VARIANTS[key][index];
 
-  // 【 】をハイライト用spanに変換（テキストはすべてデータ由来なので安全）
-  newsText.innerHTML = v.text
-    .replace(/【/g, '<span class="hidden-part">')
-    .replace(/】/g, "</span>");
+  // 【 】をハイライト用spanに、改行を項目区切りに変換（テキストはすべてデータ由来なので安全）
+  const lines = v.text.split("\n").map(line =>
+    '<span class="news-line">' +
+    line.replace(/【/g, '<span class="hidden-part">').replace(/】/g, "</span>") +
+    "</span>"
+  );
+  newsText.innerHTML = lines.join("");
+  newsText.classList.toggle("multi", lines.length > 1);
 
   variantInfo.textContent = "原稿 " + (index + 1) + "/" + VARIANTS[key].length;
 }
