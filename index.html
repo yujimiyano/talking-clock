@@ -155,55 +155,52 @@
   select { padding-right: 26px; border-radius: 10px; }
   .variant-info { color: var(--sub); font-size: 12px; }
 
-  .clock-panel {
+  /* ニュースパネル右上の埋め込みデジタル時計 */
+  .panel-clock {
+    position: absolute;
+    top: 14px;
+    right: 20px;
     display: flex;
-    gap: 26px;
     align-items: center;
-    flex-wrap: wrap;
-    margin-top: 20px;
-    background: rgba(21,31,56,.6);
-    border: 1px solid var(--line);
-    border-radius: 18px;
-    padding: 20px 26px;
-  }
-  #clockSvg { width: 140px; height: 140px; display: block; }
-  .clock-face { fill: #0d1628; stroke: var(--line); stroke-width: 3; }
-  body.testing .clock-face { stroke: var(--gold); }
-  .tick { stroke: #324569; stroke-width: 1; }
-  .tick.major { stroke: #8294b8; stroke-width: 2; }
-  #hourHand { stroke: var(--text); stroke-width: 5; stroke-linecap: round; }
-  #minHand  { stroke: var(--text); stroke-width: 3; stroke-linecap: round; }
-  #secHand  { stroke: var(--accent); stroke-width: 1.5; }
-  .clock-center { fill: var(--accent); }
-  #targetMarker polygon { fill: var(--gold); }
-  #clockSvg.pulse { animation: clockpulse 1.2s ease-out; }
-  @keyframes clockpulse {
-    0%   { filter: drop-shadow(0 0 0 rgba(255,201,77,0)); }
-    25%  { filter: drop-shadow(0 0 18px rgba(255,201,77,.95)); }
-    100% { filter: drop-shadow(0 0 0 rgba(255,201,77,0)); }
-  }
-  .clock-info { flex: 1; min-width: 230px; }
-  .clock-digital {
-    font-size: 34px;
-    font-weight: 800;
+    gap: 8px;
+    font-size: 16px;
+    font-weight: 700;
     font-variant-numeric: tabular-nums;
-    letter-spacing: .04em;
+    letter-spacing: .06em;
+    color: var(--sub);
+    transition: color .4s;
+  }
+  body.testing .panel-clock { color: var(--gold); }
+  .panel-clock.flash {
+    color: var(--gold);
+    text-shadow: 0 0 14px rgba(255,201,77,.85);
+    animation: clockFlash .5s cubic-bezier(.2,1.8,.4,1);
+  }
+  @keyframes clockFlash {
+    0%   { transform: scale(1); }
+    50%  { transform: scale(1.3); }
+    100% { transform: scale(1); }
   }
   .test-badge {
     display: none;
     background: var(--gold);
     color: #1a1405;
-    font-size: 11px;
+    font-size: 10px;
     font-weight: 800;
     border-radius: 999px;
-    padding: 3px 10px;
-    margin-left: 10px;
-    vertical-align: middle;
+    padding: 2px 8px;
   }
   body.testing .test-badge { display: inline-block; }
-  .clock-count { color: var(--sub); margin-top: 4px; font-size: 14px; min-height: 1.4em; }
-  .clock-status { margin-top: 6px; color: var(--gold); font-size: 13px; min-height: 1.4em; }
-  .clock-buttons { margin-top: 12px; display: flex; gap: 10px; flex-wrap: wrap; }
+  .timing-bar {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    align-items: center;
+    margin-top: 12px;
+  }
+  .timing-bar button { font-size: 13px; padding: 7px 14px; }
+  .clock-count { color: var(--sub); font-size: 13px; }
+  .clock-status { color: var(--gold); font-size: 13px; }
 
   .reveal-box {
     display: none;
@@ -240,6 +237,7 @@
   </div>
 
   <div class="news-panel">
+    <div class="panel-clock"><span id="clockDigital">--:--:--</span><span class="test-badge">テスト中</span></div>
     <div class="news-body">
       <div class="news-text" id="newsText"></div>
     </div>
@@ -254,25 +252,11 @@
     <span class="variant-info" id="variantInfo"></span>
   </div>
 
-  <div class="clock-panel">
-    <svg id="clockSvg" viewBox="-100 -100 200 200">
-      <circle class="clock-face" r="90"></circle>
-      <g id="ticks"></g>
-      <g id="targetMarker" style="display:none"><polygon points="0,-72 -6,-84 6,-84"></polygon></g>
-      <line id="hourHand" x1="0" y1="0" x2="0" y2="-44"></line>
-      <line id="minHand"  x1="0" y1="0" x2="0" y2="-64"></line>
-      <line id="secHand"  x1="0" y1="12" x2="0" y2="-72"></line>
-      <circle class="clock-center" r="4"></circle>
-    </svg>
-    <div class="clock-info">
-      <div class="clock-digital"><span id="clockDigital">--:--:--</span><span class="test-badge">テスト中</span></div>
-      <div class="clock-count" id="clockCount"></div>
-      <div class="clock-status" id="clockStatus"></div>
-      <div class="clock-buttons">
-        <button id="autoBtn">⏰ 自動時報: OFF</button>
-        <button id="testBtn">⏱ この時刻で時報テスト</button>
-      </div>
-    </div>
+  <div class="timing-bar">
+    <button id="autoBtn">⏰ 自動時報: OFF</button>
+    <button id="testBtn">⏱ この時刻で時報テスト</button>
+    <span class="clock-count" id="clockCount"></span>
+    <span class="clock-status" id="clockStatus"></span>
   </div>
 
   <div class="reveal-box">
@@ -602,11 +586,7 @@ const revealBtn   = document.getElementById("revealBtn");
 const shuffleBtn  = document.getElementById("shuffleBtn");
 const autoBtn     = document.getElementById("autoBtn");
 const testBtn     = document.getElementById("testBtn");
-const clockSvg     = document.getElementById("clockSvg");
-const hourHand     = document.getElementById("hourHand");
-const minHand      = document.getElementById("minHand");
-const secHand      = document.getElementById("secHand");
-const targetMarker = document.getElementById("targetMarker");
+const panelClock   = document.querySelector(".panel-clock");
 const clockDigital = document.getElementById("clockDigital");
 const clockCount   = document.getElementById("clockCount");
 const clockStatus  = document.getElementById("clockStatus");
@@ -758,37 +738,17 @@ speakBtn.addEventListener("click", () => {
 });
 
 // ============================================================
-// アナログ時計
+// デジタル時計（ニュースパネル右上）
 // ============================================================
-(function buildTicks() {
-  const ticks = document.getElementById("ticks");
-  for (let i = 0; i < 60; i++) {
-    const major = i % 5 === 0;
-    const ln = document.createElementNS("http://www.w3.org/2000/svg", "line");
-    ln.setAttribute("x1", "0");
-    ln.setAttribute("y1", "-90");
-    ln.setAttribute("x2", "0");
-    ln.setAttribute("y2", major ? "-80" : "-85");
-    ln.setAttribute("class", "tick" + (major ? " major" : ""));
-    ln.setAttribute("transform", "rotate(" + i * 6 + ")");
-    ticks.appendChild(ln);
-  }
-})();
-
 function two(n) { return String(n).padStart(2, "0"); }
 
 function setStatus(msg) { clockStatus.textContent = msg; }
 
-function setMarker(minute) {
-  if (minute == null) { targetMarker.style.display = "none"; return; }
-  targetMarker.style.display = "";
-  targetMarker.setAttribute("transform", "rotate(" + minute * 6 + ")");
-}
-
-function pulseClock() {
-  clockSvg.classList.remove("pulse");
-  requestAnimationFrame(() => requestAnimationFrame(() => clockSvg.classList.add("pulse")));
-  setTimeout(() => clockSvg.classList.remove("pulse"), 1500);
+// 着弾の瞬間にデジタル時計を金色にフラッシュ
+function flashClock() {
+  panelClock.classList.remove("flash");
+  requestAnimationFrame(() => requestAnimationFrame(() => panelClock.classList.add("flash")));
+  setTimeout(() => panelClock.classList.remove("flash"), 1600);
 }
 
 // 着弾の瞬間：隠し語を時刻表示に変身させてポップ（虹 → 2時）
@@ -814,12 +774,6 @@ function morphHidden(key) {
 
 function drawClock() {
   const d = new Date(displayedNow());
-  const s = d.getSeconds() + d.getMilliseconds() / 1000;
-  const m = d.getMinutes() + s / 60;
-  const h = (d.getHours() % 12) + m / 60;
-  secHand.setAttribute("transform", "rotate(" + s * 6 + ")");
-  minHand.setAttribute("transform", "rotate(" + m * 6 + ")");
-  hourHand.setAttribute("transform", "rotate(" + h * 30 + ")");
   clockDigital.textContent = two(d.getHours()) + ":" + two(d.getMinutes()) + ":" + two(d.getSeconds());
   if (countdownTarget != null) {
     const remain = countdownTarget - displayedNow();
@@ -910,12 +864,11 @@ function beginTimedSpeech(key, idx, targetEpoch, isTest) {
       scheduleNext();
     } else {
       countdownTarget = null;
-      setMarker(null);
     }
   };
   speechSynthesis.speak(u);
   setTimeout(() => {
-    pulseClock();
+    flashClock();
     morphHidden(key);
   }, Math.max(0, targetEpoch - displayedNow()));
 }
@@ -930,7 +883,6 @@ async function scheduleNext() {
   const key = keyForTarget(target);
   const idx = Math.floor(Math.random() * VARIANTS[key].length);
   countdownTarget = target.getTime();
-  setMarker(target.getMinutes());
   const { offset, latency } = await calibrate(key, idx);
   if (!autoOn || simState) return;
   const startIn = target.getTime() - offset - latency - Date.now();
@@ -957,7 +909,6 @@ autoBtn.addEventListener("click", () => {
     clearTimeout(pendingTimer);
     if (!simState && !announcing) {
       countdownTarget = null;
-      setMarker(null);
       setStatus("");
     }
   }
@@ -985,7 +936,6 @@ testBtn.addEventListener("click", async () => {
     targetEpoch: targetEpoch,
   };
   countdownTarget = targetEpoch;
-  setMarker(key.endsWith("h") ? 30 : 0);
   document.body.classList.add("testing");
   setStatus(timeLabel(key) + "の時報テスト：時計はシミュレーション時刻です");
   setTimeout(() => beginTimedSpeech(key, idx, targetEpoch, true), TEST_LEAD);
@@ -996,7 +946,6 @@ function endTest() {
     simState = null;
     document.body.classList.remove("testing");
     countdownTarget = null;
-    setMarker(null);
     if (autoOn) scheduleNext();
   }, 1800);
 }
