@@ -1,0 +1,593 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>YMYN NEWS 24</title>
+<style>
+  :root {
+    --bg: #0d1526;
+    --panel: #16223c;
+    --accent: #d6332f;
+    --gold: #e8b94a;
+    --text: #eef2f8;
+    --sub: #8fa3c4;
+  }
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body {
+    background: linear-gradient(160deg, #0d1526 0%, #101e3d 60%, #0a1020 100%);
+    color: var(--text);
+    font-family: "Hiragino Sans", "Yu Gothic", "Noto Sans JP", sans-serif;
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: 32px 16px 64px;
+  }
+  .studio {
+    width: 100%;
+    max-width: 860px;
+  }
+  .channel-bar {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin-bottom: 24px;
+  }
+  .channel-logo {
+    background: var(--accent);
+    color: #fff;
+    font-weight: 900;
+    font-size: 20px;
+    letter-spacing: 2px;
+    padding: 8px 16px;
+    border-radius: 4px;
+  }
+  .channel-sub {
+    color: var(--sub);
+    font-size: 13px;
+    letter-spacing: 1px;
+  }
+  .live-badge {
+    margin-left: auto;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 13px;
+    font-weight: 700;
+    color: #ff5a55;
+    letter-spacing: 2px;
+  }
+  .live-dot {
+    width: 10px; height: 10px;
+    border-radius: 50%;
+    background: #ff3b30;
+    animation: blink 1.4s infinite;
+  }
+  @keyframes blink { 0%,100% {opacity:1;} 50% {opacity:.2;} }
+
+  .news-panel {
+    background: var(--panel);
+    border: 1px solid #233556;
+    border-radius: 12px;
+    overflow: hidden;
+    box-shadow: 0 12px 40px rgba(0,0,0,.45);
+  }
+  .news-header {
+    background: linear-gradient(90deg, var(--accent), #8e1f1c);
+    padding: 10px 20px;
+    font-weight: 800;
+    font-size: 14px;
+    letter-spacing: 3px;
+  }
+  .news-body {
+    padding: 36px 32px 28px;
+  }
+  .news-text {
+    font-size: 26px;
+    line-height: 2.1;
+    font-weight: 600;
+    min-height: 4.2em;
+  }
+  .hidden-part { /* 通常時は完全に地の文と同化 */ }
+  body.revealed .hidden-part {
+    color: var(--gold);
+    background: rgba(232,185,74,.12);
+    border-bottom: 3px solid var(--gold);
+    border-radius: 3px;
+    padding: 0 2px;
+  }
+  .ticker {
+    border-top: 1px solid #233556;
+    background: #0e1830;
+    padding: 8px 20px;
+    font-size: 12px;
+    color: var(--sub);
+    white-space: nowrap;
+    overflow: hidden;
+  }
+  .ticker span {
+    display: inline-block;
+    animation: scroll 30s linear infinite;
+  }
+  @keyframes scroll {
+    from { transform: translateX(100%); }
+    to   { transform: translateX(-100%); }
+  }
+
+  .controls {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px;
+    margin-top: 24px;
+    align-items: center;
+  }
+  button, select {
+    font-family: inherit;
+    font-size: 15px;
+    font-weight: 700;
+    border-radius: 8px;
+    border: 1px solid #2c4068;
+    background: #1b2a4a;
+    color: var(--text);
+    padding: 10px 18px;
+    cursor: pointer;
+    transition: background .15s;
+  }
+  button:hover { background: #24355e; }
+  button.primary { background: var(--accent); border-color: var(--accent); }
+  button.primary:hover { background: #e8453f; }
+  button.speaking { background: #2e7d4f; border-color: #2e7d4f; }
+  select { padding-right: 28px; }
+  .variant-info {
+    color: var(--sub);
+    font-size: 13px;
+  }
+
+  .reveal-box {
+    display: none;
+    margin-top: 24px;
+    background: rgba(232,185,74,.07);
+    border: 1px dashed var(--gold);
+    border-radius: 12px;
+    padding: 20px 24px;
+  }
+  body.revealed .reveal-box { display: block; }
+  .reveal-time {
+    font-size: 34px;
+    font-weight: 900;
+    color: var(--gold);
+  }
+  .reveal-yomi {
+    font-size: 16px;
+    color: var(--gold);
+    margin-left: 12px;
+    font-weight: 700;
+  }
+  .reveal-trick {
+    margin-top: 10px;
+    color: var(--sub);
+    font-size: 14px;
+    line-height: 1.8;
+  }
+  .note {
+    margin-top: 20px;
+    color: #5d6f93;
+    font-size: 12px;
+    line-height: 1.8;
+  }
+</style>
+</head>
+<body>
+<div class="studio">
+  <div class="channel-bar">
+    <div class="channel-logo">YMYN NEWS</div>
+    <div class="channel-sub">24時間ニュース ── ずっと放送中</div>
+    <div class="live-badge"><div class="live-dot"></div>LIVE</div>
+  </div>
+
+  <div class="news-panel">
+    <div class="news-header">ただいまのニュース</div>
+    <div class="news-body">
+      <div class="news-text" id="newsText"></div>
+    </div>
+    <div class="ticker"><span>ご覧のニュースは自動更新されます ／ YMYN NEWS は皆さまの「いま」に寄り添う放送局です ／ </span></div>
+  </div>
+
+  <div class="controls">
+    <button class="primary" id="speakBtn">🔊 読み上げ</button>
+    <button id="revealBtn">👁 種明かし</button>
+    <button id="shuffleBtn">🔀 別の原稿</button>
+    <select id="modeSelect"></select>
+    <span class="variant-info" id="variantInfo"></span>
+  </div>
+
+  <div class="reveal-box">
+    <span class="reveal-time" id="revealTime"></span>
+    <span class="reveal-yomi" id="revealYomi"></span>
+    <div class="reveal-trick" id="revealTrick"></div>
+  </div>
+
+  <div class="note">
+    デコード規則：ニュース文の音の並びに時刻の読みが連続して含まれる（最長一致で解釈。例：「じゅういちじ」が聞こえたら 1時ではなく11時）。<br>
+    0〜29分は「〇〇時」、30〜59分は「〇〇時半」。半パターンの2文は「連続する別々のニュース項目」として読まれます。<br>
+    収録原稿数：<span id="patternCount"></span>パターン（半パターンは文末部品×文頭部品の組み合わせで自動生成）
+  </div>
+</div>
+
+<script>
+// ============================================================
+// 時刻の読み
+// ============================================================
+const YOMI = {
+  1:"いちじ", 2:"にじ", 3:"さんじ", 4:"よじ", 5:"ごじ", 6:"ろくじ",
+  7:"しちじ", 8:"はちじ", 9:"くじ", 10:"じゅうじ", 11:"じゅういちじ", 12:"じゅうにじ"
+};
+
+// ============================================================
+// ちょうどパターン（〇〇時）── 各時刻ごとに手書きバリエーション
+//  【 】が時刻の読みを担う部分
+// ============================================================
+const CHOUDO = {
+  1: [
+    { text: "国産【イチジ】クの出荷が最盛期を迎え、贈答用として人気を集めています。",
+      trick: "「国産イチジク」→ イチジ（いちじ）クの中に隠れています。" },
+    { text: "政府は被災世帯への【一時】金の支給を決めました。",
+      trick: "「一時金（いちじきん）」の「一時」が時刻の読みです。" },
+  ],
+  2: [
+    { text: "台風一過の空に大きな【虹】がかかり、多くの人が足を止めて見入っていました。",
+      trick: "「虹（にじ）」そのものが時刻の読みです。" },
+    { text: "ライトアップされた夜の滝にかかる【虹】、ナイトツアーが人気を集めています。",
+      trick: "「虹（にじ）」そのものが時刻の読みです。" },
+  ],
+  3: [
+    { text: "引退を表明したベテラン選手に、各界から多くの【賛辞】が寄せられています。",
+      trick: "「賛辞（さんじ）」が時刻の読みです。" },
+    { text: "一歩間違えれば大【惨事】になるところだったと、消防は当時の状況を語っています。",
+      trick: "「惨事（さんじ）」が時刻の読みです。" },
+  ],
+  4: [
+    { text: "市街地に現れたクマが電柱に【よじ】登り、警察が住民に注意を呼びかけています。",
+      trick: "「よじ登り」の「よじ」が時刻の読みです。" },
+    { text: "サルが校舎の壁を【よじ】登る様子が撮影され、学校は窓を閉めるよう呼びかけました。",
+      trick: "「よじ登る」の「よじ」が時刻の読みです。" },
+  ],
+  5: [
+    { text: "市の広報誌に多数の【誤字】が見つかり、全戸に配布し直す事態となっています。",
+      trick: "「誤字（ごじ）」が時刻の読みです。" },
+    { text: "市の公式サイトに【誤字】が相次ぎ、公開前のチェック体制を強化するとしています。",
+      trick: "「誤字（ごじ）」が時刻の読みです。" },
+  ],
+  6: [
+    { text: "農産物の加工から販売まで手がける【六次】産業化の動きが、若手農家の間で広がっています。",
+      trick: "「六次（ろくじ）産業」の「六次」が時刻の読みです。" },
+    { text: "県は【六次】産業化に取り組む農家を支援する補助金の募集を始めました。",
+      trick: "「六次（ろくじ）産業」の「六次」が時刻の読みです。" },
+  ],
+  7: [
+    { text: "山田【氏、知事】選への出馬を正式に表明しました。",
+      trick: "氏（し）＋知（ち）＋事（じ）＝「しちじ」。" },
+    { text: "佐藤【氏、知事】との会談で広域連携の強化を確認しました。",
+      trick: "氏（し）＋知（ち）＋事（じ）＝「しちじ」。" },
+  ],
+  8: [
+    { text: "観光地の山道で【ハチ、児】童を含む5人が刺され、病院に搬送されました。",
+      trick: "ハチ（はち）＋児（じ）童 ＝「はちじ」。" },
+    { text: "公園に巣を作った【ハチ、自】治会が市に駆除を要請しました。",
+      trick: "ハチ（はち）＋自（じ）治会 ＝「はちじ」。" },
+  ],
+  9: [
+    { text: "年末ジャンボ宝【くじ】の販売が全国一斉にスタートしました。",
+      trick: "「宝くじ」の「くじ」が時刻の読みです。" },
+    { text: "大吉ばかりのおみ【くじ】が話題の神社に、参拝客が殺到しています。",
+      trick: "「おみくじ」の「くじ」が時刻の読みです。" },
+  ],
+  10: [
+    { text: "介護の現場に【従事】する人材の確保が、全国的な課題となっています。",
+      trick: "「従事（じゅうじ）」が時刻の読みです。" },
+    { text: "事故が多発する【十字】路に、市が新たに信号機を設置しました。",
+      trick: "「十字路（じゅうじろ）」の「十字」が時刻の読みです。" },
+  ],
+  11: [
+    { text: "都道府県の魅力度ランキングで本県は【10位、知事】は「さらなる向上を目指したい」と述べました。",
+      trick: "10位（じゅうい）＋知（ち）＋事（じ）＝「じゅういちじ」。" },
+    { text: "全国的に不足が深刻な【獣医、知事】が確保策を表明しました。",
+      trick: "獣医（じゅうい）＋知（ち）＋事（じ）＝「じゅういちじ」。" },
+  ],
+  12: [
+    { text: "年末年始を前に、空港の税関では手荷物検査を厳【重に実】施しています。",
+      trick: "厳重に実施（げん・じゅうに・じっし）の中に「じゅうにじ」が連続しています。" },
+    { text: "年末の繁華街では警戒を厳【重に、自】治体もパトロールを強化しています。",
+      trick: "厳重に（げんじゅうに）＋自（じ）治体 ＝「じゅうにじ」。" },
+  ],
+};
+
+// ============================================================
+// 半パターン（〇〇時半）── 部品の組み合わせで自動生成
+//  時刻の読みを「文末の音｜文頭の音」に分割し、
+//  TAILS（その音で終わる文）× HEADS（その音で始まる文）の
+//  全組み合わせを原稿にする。
+//  2文は「連続する別々のニュース項目」なので話題が変わってもOK。
+// ============================================================
+const SPLITS = {
+  1:  ["いち",   "じはん"],
+  2:  ["にじ",   "はん"],
+  3:  ["さんじ", "はん"],
+  4:  ["よ",     "じはん"],
+  5:  ["ご",     "じはん"],
+  6:  ["ろく",   "じはん"],
+  7:  ["し",     "ちじはん"],
+  8:  ["はち",   "じはん"],
+  9:  ["くじ",   "はん"],
+  10: ["じゅうじ", "はん"],
+  11: ["じゅうい", "ちじはん"],
+  12: ["じゅうに", "じはん"],
+};
+
+// その音で「終わる」文（体言止めのニュース項目）
+const TAILS = {
+  "いち": [
+    { text: "新商品の人気投票で最も支持を集めたのは、抹茶味で堂々の第【一】。", label: "第一（だいいち）" },
+    { text: "再開発で焦点となっているのは、新駅の【位置】。", label: "位置（いち）" },
+  ],
+  "にじ": [
+    { text: "夕立のあと、都心の空にかかった大きな【虹】。", label: "虹（にじ）" },
+    { text: "滝のしぶきに浮かび上がった鮮やかな【虹】。", label: "虹（にじ）" },
+  ],
+  "さんじ": [
+    { text: "引退する名将に各界から贈られた【賛辞】。", label: "賛辞（さんじ）" },
+    { text: "史上最年少での快挙に、国内外から相次ぐ【賛辞】。", label: "賛辞（さんじ）" },
+  ],
+  "よ": [
+    { text: "防災キャンペーンの合言葉は『備え【よ】』。", label: "備えよ（そなえよ）" },
+    { text: "創立記念の式典で吹奏楽部が演奏した君が【代】。", label: "君が代（きみがよ）" },
+  ],
+  "ご": [
+    { text: "旬を迎えた信州産のりん【ご】。", label: "りんご" },
+    { text: "ハウス栽培の出荷が最盛期を迎えたいち【ご】。", label: "いちご" },
+  ],
+  "ろく": [
+    { text: "連日の猛暑で各地は観測史上の記【録】。", label: "記録（きろく）" },
+    { text: "水泳の世界選手権で生まれた驚異の世界新記【録】。", label: "記録（きろく）" },
+  ],
+  "し": [
+    { text: "議会で焦点となっている制度の見直【し】。", label: "見直し（みなおし）" },
+    { text: "川沿いの桜並木は、この地域の春の風物【詩】。", label: "風物詩（ふうぶつし）" },
+  ],
+  "はち": [
+    { text: "住宅街で目撃が相次いでいる【ハチ】。", label: "ハチ" },
+    { text: "養蜂場から逃げ出したおよそ1万匹の【ハチ】。", label: "ハチ" },
+  ],
+  "くじ": [
+    { text: "発売初日から長い行列ができた年末ジャンボ宝【くじ】。", label: "宝くじ（たからくじ）" },
+    { text: "初詣の参拝客に人気を集める、大吉だらけのおみ【くじ】。", label: "おみくじ" },
+  ],
+  "じゅうじ": [
+    { text: "被災地で医療支援を続けてきた赤【十字】。", label: "赤十字（せきじゅうじ）" },
+    { text: "山田さん一家は、親子三代で酪農に【従事】。", label: "従事（じゅうじ）" },
+  ],
+  "じゅうい": [
+    { text: "全国調査で人手不足が最も深刻だったのは獣【医】。", label: "獣医（じゅうい）" },
+    { text: "都道府県の魅力度ランキングで、本県はことしも【10位】。", label: "10位（じゅうい）" },
+  ],
+  "じゅうに": [
+    { text: "国際会議の開幕を前に、会場周辺の警備はいっそう厳【重に】。", label: "厳重に（げんじゅうに）" },
+    { text: "映画祭の最終審査に残った作品は【十二】。", label: "十二（じゅうに）" },
+  ],
+};
+
+// その音で「始まる」文（次のニュース項目の書き出し）
+const HEADS = {
+  "じはん": [
+    { text: "【自販】機限定の新作ドリンクがきょう発売されました。", label: "自販機（じはんき）" },
+    { text: "【自販】機を災害時に無料開放する協定が結ばれました。", label: "自販機（じはんき）" },
+    { text: "【自販】機の設置台数が20年ぶりに増加に転じました。", label: "自販機（じはんき）" },
+  ],
+  "はん": [
+    { text: "【半】年ぶりに日銀の金融政策決定会合がきょう開かれます。", label: "半年（はんとし）" },
+    { text: "【半】世紀の歴史を持つ遊園地が来月、閉園します。", label: "半世紀（はんせいき）" },
+    { text: "【反】撃を許したサッカー日本代表、初戦を落としました。", label: "反撃（はんげき）" },
+  ],
+  "ちじはん": [
+    { text: "【知事、半】年ぶりの定例会見で県政の課題を語りました。", label: "知事、半年（ちじ、はんとし）" },
+    { text: "【知事、半】数を超える市町村から要請を受け、対策本部を設置しました。", label: "知事、半数（ちじ、はんすう）" },
+  ],
+};
+
+// 組み合わせでは作れない特別原稿（1文タイプなど）
+const EXTRAS = {
+  "9h": [
+    { text: "年末ジャンボ宝【くじ販】売が本日、全国一斉にスタートしました。",
+      trick: "1文タイプ：「宝くじ販売」の中に くじ＋はん が連続しています。" },
+  ],
+};
+
+// ============================================================
+// 原稿の組み立て
+// ============================================================
+function buildVariants(key) {
+  const isHalf = key.endsWith("h");
+  const h = parseInt(key, 10);
+
+  if (!isHalf) return CHOUDO[h];
+
+  const [tailYomi, headYomi] = SPLITS[h];
+  const variants = [];
+  for (const t of TAILS[tailYomi]) {
+    for (const hd of HEADS[headYomi]) {
+      variants.push({
+        text: t.text + hd.text,
+        trick: `文末「${t.label}」＋文頭「${hd.label}」→「${tailYomi}」＋「${headYomi}」＝「${YOMI[h]}はん」`,
+      });
+    }
+  }
+  return variants.concat(EXTRAS[key] || []);
+}
+
+// 全パターンを事前生成
+const VARIANTS = {};
+let totalCount = 0;
+for (let h = 1; h <= 12; h++) {
+  for (const suffix of ["", "h"]) {
+    const key = h + suffix;
+    VARIANTS[key] = buildVariants(key);
+    totalCount += VARIANTS[key].length;
+  }
+}
+document.getElementById("patternCount").textContent = totalCount;
+
+// ============================================================
+// 時刻 → パターンキー
+// ============================================================
+function currentKey() {
+  const now = new Date();
+  let h = now.getHours() % 12;
+  if (h === 0) h = 12;
+  return now.getMinutes() < 30 ? String(h) : h + "h";
+}
+
+function timeLabel(key) {
+  return parseInt(key, 10) + (key.endsWith("h") ? "時半" : "時");
+}
+
+function timeYomi(key) {
+  return YOMI[parseInt(key, 10)] + (key.endsWith("h") ? "はん" : "");
+}
+
+// ============================================================
+// 表示
+// ============================================================
+const newsText    = document.getElementById("newsText");
+const revealTime  = document.getElementById("revealTime");
+const revealYomi  = document.getElementById("revealYomi");
+const revealTrick = document.getElementById("revealTrick");
+const variantInfo = document.getElementById("variantInfo");
+const modeSelect  = document.getElementById("modeSelect");
+const speakBtn    = document.getElementById("speakBtn");
+const revealBtn   = document.getElementById("revealBtn");
+const shuffleBtn  = document.getElementById("shuffleBtn");
+
+let activeKey = null;
+let variantIndex = 0;
+
+function plainText(marked) {
+  return marked.replace(/【|】/g, "");
+}
+
+function render(key, index) {
+  activeKey = key;
+  variantIndex = index;
+  const v = VARIANTS[key][index];
+
+  // 【 】をハイライト用spanに変換（テキストはすべてデータ由来なので安全）
+  newsText.innerHTML = v.text
+    .replace(/【/g, '<span class="hidden-part">')
+    .replace(/】/g, "</span>");
+
+  revealTime.textContent = timeLabel(key);
+  revealYomi.textContent = "（" + timeYomi(key) + "）";
+  revealTrick.textContent = v.trick;
+  variantInfo.textContent = "原稿 " + (index + 1) + "/" + VARIANTS[key].length;
+}
+
+function refresh() {
+  const mode = modeSelect.value;
+  const key = mode === "auto" ? currentKey() : mode;
+  if (key !== activeKey) {
+    // 時刻が変わったらランダムな原稿で開始
+    render(key, Math.floor(Math.random() * VARIANTS[key].length));
+  }
+}
+
+// ============================================================
+// モード選択（現在時刻＋全24時刻のプレビュー）
+// ============================================================
+(function buildSelect() {
+  const optAuto = document.createElement("option");
+  optAuto.value = "auto";
+  optAuto.textContent = "現在時刻（自動）";
+  modeSelect.appendChild(optAuto);
+
+  for (let h = 1; h <= 12; h++) {
+    for (const suffix of ["", "h"]) {
+      const key = h + suffix;
+      const opt = document.createElement("option");
+      opt.value = key;
+      opt.textContent = "テスト: " + timeLabel(key) + "（" + VARIANTS[key].length + "本）";
+      modeSelect.appendChild(opt);
+    }
+  }
+  modeSelect.addEventListener("change", refresh);
+})();
+
+// ============================================================
+// 別の原稿に切り替え
+// ============================================================
+shuffleBtn.addEventListener("click", () => {
+  render(activeKey, (variantIndex + 1) % VARIANTS[activeKey].length);
+});
+
+// ============================================================
+// 種明かし
+// ============================================================
+revealBtn.addEventListener("click", () => {
+  document.body.classList.toggle("revealed");
+  revealBtn.textContent = document.body.classList.contains("revealed")
+    ? "🙈 隠す"
+    : "👁 種明かし";
+});
+
+// ============================================================
+// 読み上げ（Web Speech API）
+// ============================================================
+let jaVoice = null;
+function pickVoice() {
+  const voices = speechSynthesis.getVoices();
+  jaVoice =
+    voices.find(v => v.lang === "ja-JP" && /Kyoko|Otoya|O-?ren/i.test(v.name)) ||
+    voices.find(v => v.lang === "ja-JP") ||
+    voices.find(v => v.lang.startsWith("ja")) ||
+    null;
+}
+if ("speechSynthesis" in window) {
+  pickVoice();
+  speechSynthesis.addEventListener("voiceschanged", pickVoice);
+}
+
+speakBtn.addEventListener("click", () => {
+  if (!("speechSynthesis" in window)) {
+    alert("このブラウザは音声読み上げ（Web Speech API）に対応していません。");
+    return;
+  }
+  if (speechSynthesis.speaking) {
+    speechSynthesis.cancel();
+    speakBtn.classList.remove("speaking");
+    speakBtn.textContent = "🔊 読み上げ";
+    return;
+  }
+  const v = VARIANTS[activeKey][variantIndex];
+  const u = new SpeechSynthesisUtterance(v.tts || plainText(v.text));
+  u.lang = "ja-JP";
+  if (jaVoice) u.voice = jaVoice;
+  u.rate = 0.95;
+  u.pitch = 1.0;
+  u.onstart = () => {
+    speakBtn.classList.add("speaking");
+    speakBtn.textContent = "⏹ 停止";
+  };
+  u.onend = u.onerror = () => {
+    speakBtn.classList.remove("speaking");
+    speakBtn.textContent = "🔊 読み上げ";
+  };
+  speechSynthesis.speak(u);
+});
+
+// ============================================================
+// 起動・毎分更新
+// ============================================================
+refresh();
+setInterval(refresh, 15 * 1000);
+</script>
+</body>
+</html>
