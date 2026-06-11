@@ -144,6 +144,56 @@
     font-size: 13px;
   }
 
+  .clock-panel {
+    display: flex;
+    gap: 24px;
+    align-items: center;
+    flex-wrap: wrap;
+    margin-top: 24px;
+    background: var(--panel);
+    border: 1px solid #233556;
+    border-radius: 12px;
+    padding: 20px 24px;
+  }
+  #clockSvg { width: 170px; height: 170px; display: block; }
+  .clock-face { fill: #0e1830; stroke: #2c4068; stroke-width: 3; }
+  body.testing .clock-face { stroke: var(--gold); }
+  .tick { stroke: #3a5180; stroke-width: 1; }
+  .tick.major { stroke: #8fa3c4; stroke-width: 2; }
+  #hourHand { stroke: #eef2f8; stroke-width: 5; stroke-linecap: round; }
+  #minHand  { stroke: #eef2f8; stroke-width: 3; stroke-linecap: round; }
+  #secHand  { stroke: var(--accent); stroke-width: 1.5; }
+  .clock-center { fill: var(--accent); }
+  #targetMarker polygon { fill: var(--gold); }
+  #clockSvg.pulse { animation: clockpulse 1.2s ease-out; }
+  @keyframes clockpulse {
+    0%   { filter: drop-shadow(0 0 0 rgba(232,185,74,0)); }
+    25%  { filter: drop-shadow(0 0 16px rgba(232,185,74,.95)); }
+    100% { filter: drop-shadow(0 0 0 rgba(232,185,74,0)); }
+  }
+  .clock-info { flex: 1; min-width: 240px; }
+  .clock-digital {
+    font-size: 30px;
+    font-weight: 800;
+    font-variant-numeric: tabular-nums;
+  }
+  .test-badge {
+    display: none;
+    background: var(--gold);
+    color: #1a1405;
+    font-size: 12px;
+    font-weight: 800;
+    border-radius: 4px;
+    padding: 2px 8px;
+    margin-left: 10px;
+    vertical-align: middle;
+  }
+  body.testing .test-badge { display: inline-block; }
+  .clock-count { color: var(--sub); margin-top: 4px; font-size: 14px; min-height: 1.4em; }
+  .clock-status { margin-top: 8px; color: var(--gold); font-size: 13px; min-height: 1.4em; }
+  .clock-buttons { margin-top: 14px; display: flex; gap: 10px; flex-wrap: wrap; }
+  button.on { background: #2e7d4f; border-color: #2e7d4f; }
+
   .reveal-box {
     display: none;
     margin-top: 24px;
@@ -202,6 +252,27 @@
     <span class="variant-info" id="variantInfo"></span>
   </div>
 
+  <div class="clock-panel">
+    <svg id="clockSvg" viewBox="-100 -100 200 200">
+      <circle class="clock-face" r="90"></circle>
+      <g id="ticks"></g>
+      <g id="targetMarker" style="display:none"><polygon points="0,-72 -6,-84 6,-84"></polygon></g>
+      <line id="hourHand" x1="0" y1="0" x2="0" y2="-44"></line>
+      <line id="minHand"  x1="0" y1="0" x2="0" y2="-64"></line>
+      <line id="secHand"  x1="0" y1="12" x2="0" y2="-72"></line>
+      <circle class="clock-center" r="4"></circle>
+    </svg>
+    <div class="clock-info">
+      <div class="clock-digital"><span id="clockDigital">--:--:--</span><span class="test-badge">テスト中</span></div>
+      <div class="clock-count" id="clockCount"></div>
+      <div class="clock-status" id="clockStatus"></div>
+      <div class="clock-buttons">
+        <button id="autoBtn">⏰ 自動時報: OFF</button>
+        <button id="testBtn">⏱ この時刻で時報テスト</button>
+      </div>
+    </div>
+  </div>
+
   <div class="reveal-box">
     <span class="reveal-time" id="revealTime"></span>
     <span class="reveal-yomi" id="revealYomi"></span>
@@ -211,7 +282,8 @@
   <div class="note">
     デコード規則：ニュース文の音の並びに時刻の読みが連続して含まれる（最長一致で解釈。例：「じゅういちじ」が聞こえたら 1時ではなく11時）。<br>
     0〜29分は「〇〇時」、30〜59分は「〇〇時半」。半パターンの2文は「連続する別々のニュース項目」として読まれます。<br>
-    収録原稿数：<span id="patternCount"></span>パターン（半パターンは文末部品×文頭部品の組み合わせで自動生成）
+    収録原稿数：<span id="patternCount"></span>パターン（半パターンは文末部品×文頭部品の組み合わせで自動生成）<br>
+    自動時報ON：隠し語の手前までを無音で下読みして所要時間を実測し、毎時00分00秒／30分00秒ちょうどに隠し語が発音されるよう逆算して読み始めます。
   </div>
 </div>
 
@@ -412,7 +484,7 @@ const HEADS = {
     { text: "【自販】機を災害時に無料開放する協定が結ばれました。", label: "自販機（じはんき）" },
     { text: "【自販】機の設置台数が20年ぶりに増加に転じました。", label: "自販機（じはんき）" },
     { text: "【次半】期の業績見通しを、大手電機メーカーが上方修正しました。", label: "次半期（じはんき）",
-      tts: "じはんきの業績見通しを、大手電機メーカーが上方修正しました。" },
+      tts: "【じはん】きの業績見通しを、大手電機メーカーが上方修正しました。" },
   ],
   "はん": [
     { text: "【半】年ぶりに日銀の金融政策決定会合がきょう開かれます。", label: "半年（はんとし）" },
@@ -456,9 +528,9 @@ function buildVariants(key) {
           text: t.text + hd.text,
           trick: `文末「${t.label}」＋文頭「${hd.label}」→「${tailYomi}」＋「${headYomi}」＝「${YOMI[h]}はん」`,
         };
-        // 読みが揺れる部品はTTS用テキストを持つ（連結して使う）
+        // 読みが揺れる部品はTTS用テキストを持つ（マーカー付きのまま連結し、読み上げ時に除去）
         if (t.tts || hd.tts) {
-          v.tts = (t.tts || plainText(t.text)) + (hd.tts || plainText(hd.text));
+          v.tts = (t.tts || t.text) + (hd.tts || hd.text);
         }
         variants.push(v);
       }
@@ -497,6 +569,22 @@ function timeYomi(key) {
   return YOMI[parseInt(key, 10)] + (key.endsWith("h") ? "はん" : "");
 }
 
+// 次の時報ターゲット（毎時00分00秒 or 30分00秒）
+function nextBoundary(d) {
+  const t = new Date(d);
+  t.setSeconds(0, 0);
+  if (d.getMinutes() < 30) t.setMinutes(30);
+  else { t.setHours(t.getHours() + 1); t.setMinutes(0); }
+  return t;
+}
+
+// ターゲット時刻に対応するパターンキー
+function keyForTarget(d) {
+  let h = d.getHours() % 12;
+  if (h === 0) h = 12;
+  return d.getMinutes() === 30 ? h + "h" : String(h);
+}
+
 // ============================================================
 // 表示
 // ============================================================
@@ -509,12 +597,37 @@ const modeSelect  = document.getElementById("modeSelect");
 const speakBtn    = document.getElementById("speakBtn");
 const revealBtn   = document.getElementById("revealBtn");
 const shuffleBtn  = document.getElementById("shuffleBtn");
+const autoBtn     = document.getElementById("autoBtn");
+const testBtn     = document.getElementById("testBtn");
+const clockSvg     = document.getElementById("clockSvg");
+const hourHand     = document.getElementById("hourHand");
+const minHand      = document.getElementById("minHand");
+const secHand      = document.getElementById("secHand");
+const targetMarker = document.getElementById("targetMarker");
+const clockDigital = document.getElementById("clockDigital");
+const clockCount   = document.getElementById("clockCount");
+const clockStatus  = document.getElementById("clockStatus");
 
 let activeKey = null;
 let variantIndex = 0;
+let announcing = false;       // 時報読み上げ中（表示の自動切替を止める）
+let calibrating = false;      // 無音下読みによる計測中
+let simState = null;          // テスト中: {realStart, simStartEpoch, targetEpoch}
+let countdownTarget = null;   // 表示タイムライン上の次の時報時刻(ms)
 
 function plainText(marked) {
   return marked.replace(/【|】/g, "");
+}
+
+function spokenMarked(v) {
+  return v.tts || v.text;
+}
+
+// テスト中はシミュレーション時刻、通常は実時刻
+function displayedNow() {
+  return simState
+    ? simState.simStartEpoch + (performance.now() - simState.realStart)
+    : Date.now();
 }
 
 function render(key, index) {
@@ -534,6 +647,7 @@ function render(key, index) {
 }
 
 function refresh() {
+  if (announcing || simState) return; // 時報の進行中は表示を動かさない
   const mode = modeSelect.value;
   const key = mode === "auto" ? currentKey() : mode;
   if (key !== activeKey) {
@@ -597,33 +711,258 @@ if ("speechSynthesis" in window) {
   speechSynthesis.addEventListener("voiceschanged", pickVoice);
 }
 
+function makeUtterance(text, volume) {
+  const u = new SpeechSynthesisUtterance(text);
+  u.lang = "ja-JP";
+  if (jaVoice) u.voice = jaVoice;
+  u.rate = 0.95;
+  u.pitch = 1.0;
+  u.volume = volume;
+  return u;
+}
+
+function setSpeakBtn(speaking) {
+  speakBtn.classList.toggle("speaking", speaking);
+  speakBtn.textContent = speaking ? "⏹ 停止" : "🔊 読み上げ";
+}
+
 speakBtn.addEventListener("click", () => {
   if (!("speechSynthesis" in window)) {
     alert("このブラウザは音声読み上げ（Web Speech API）に対応していません。");
     return;
   }
+  if (calibrating || announcing) return;
   if (speechSynthesis.speaking) {
     speechSynthesis.cancel();
-    speakBtn.classList.remove("speaking");
-    speakBtn.textContent = "🔊 読み上げ";
+    setSpeakBtn(false);
     return;
   }
   const v = VARIANTS[activeKey][variantIndex];
-  const u = new SpeechSynthesisUtterance(v.tts || plainText(v.text));
-  u.lang = "ja-JP";
-  if (jaVoice) u.voice = jaVoice;
-  u.rate = 0.95;
-  u.pitch = 1.0;
-  u.onstart = () => {
-    speakBtn.classList.add("speaking");
-    speakBtn.textContent = "⏹ 停止";
-  };
-  u.onend = u.onerror = () => {
-    speakBtn.classList.remove("speaking");
-    speakBtn.textContent = "🔊 読み上げ";
-  };
+  const u = makeUtterance(plainText(spokenMarked(v)), 1);
+  u.onstart = () => setSpeakBtn(true);
+  u.onend = u.onerror = () => setSpeakBtn(false);
   speechSynthesis.speak(u);
 });
+
+// ============================================================
+// アナログ時計
+// ============================================================
+(function buildTicks() {
+  const ticks = document.getElementById("ticks");
+  for (let i = 0; i < 60; i++) {
+    const major = i % 5 === 0;
+    const ln = document.createElementNS("http://www.w3.org/2000/svg", "line");
+    ln.setAttribute("x1", "0");
+    ln.setAttribute("y1", "-90");
+    ln.setAttribute("x2", "0");
+    ln.setAttribute("y2", major ? "-80" : "-85");
+    ln.setAttribute("class", "tick" + (major ? " major" : ""));
+    ln.setAttribute("transform", "rotate(" + i * 6 + ")");
+    ticks.appendChild(ln);
+  }
+})();
+
+function two(n) { return String(n).padStart(2, "0"); }
+
+function setStatus(msg) { clockStatus.textContent = msg; }
+
+function setMarker(minute) {
+  if (minute == null) { targetMarker.style.display = "none"; return; }
+  targetMarker.style.display = "";
+  targetMarker.setAttribute("transform", "rotate(" + minute * 6 + ")");
+}
+
+function pulseClock() {
+  clockSvg.classList.remove("pulse");
+  requestAnimationFrame(() => requestAnimationFrame(() => clockSvg.classList.add("pulse")));
+  setTimeout(() => clockSvg.classList.remove("pulse"), 1500);
+}
+
+function drawClock() {
+  const d = new Date(displayedNow());
+  const s = d.getSeconds() + d.getMilliseconds() / 1000;
+  const m = d.getMinutes() + s / 60;
+  const h = (d.getHours() % 12) + m / 60;
+  secHand.setAttribute("transform", "rotate(" + s * 6 + ")");
+  minHand.setAttribute("transform", "rotate(" + m * 6 + ")");
+  hourHand.setAttribute("transform", "rotate(" + h * 30 + ")");
+  clockDigital.textContent = two(d.getHours()) + ":" + two(d.getMinutes()) + ":" + two(d.getSeconds());
+  if (countdownTarget != null) {
+    const remain = countdownTarget - displayedNow();
+    if (remain > 0) {
+      const sec = Math.ceil(remain / 1000);
+      clockCount.textContent = "次の時報まで " + Math.floor(sec / 60) + ":" + two(sec % 60);
+    } else {
+      clockCount.textContent = "時報！";
+    }
+  } else {
+    clockCount.textContent = "";
+  }
+  requestAnimationFrame(drawClock);
+}
+requestAnimationFrame(drawClock);
+
+// ============================================================
+// タイミング計測
+//  隠し語の直前までを無音(volume=0)で下読みし、所要時間と
+//  speak()→発声開始の遅延を実測する。声・原稿ごとにキャッシュ。
+// ============================================================
+const calibCache = new Map();
+
+function measurePrefix(text) {
+  return new Promise(resolve => {
+    if (!text || !("speechSynthesis" in window)) { resolve({ offset: 0, latency: 200 }); return; }
+    speechSynthesis.cancel();
+    const u = makeUtterance(text, 0);
+    const tCall = performance.now();
+    let tStart = 0;
+    u.onstart = () => { tStart = performance.now(); };
+    u.onend = () => resolve({
+      // 単独で読むと文末に余韻がつくぶんを少し差し引く
+      offset: tStart ? Math.max(0, performance.now() - tStart - 150) : 0,
+      latency: tStart ? tStart - tCall : 200,
+    });
+    u.onerror = () => resolve({ offset: 0, latency: 200 });
+    speechSynthesis.speak(u);
+  });
+}
+
+async function calibrate(key, idx) {
+  const ck = key + "/" + idx + "/" + (jaVoice ? jaVoice.name : "default");
+  if (calibCache.has(ck)) return calibCache.get(ck);
+  const v = VARIANTS[key][idx];
+  const prefix = plainText(spokenMarked(v).split("【")[0]);
+  calibrating = true;
+  setStatus("タイミング計測中…（無音で下読みしています）");
+  const res = await measurePrefix(prefix);
+  calibrating = false;
+  setStatus("");
+  calibCache.set(ck, res);
+  return res;
+}
+
+// ============================================================
+// 時報の実行
+//  隠し語がターゲット時刻ちょうどに発音されるよう、
+//  計測したオフセットぶん手前から読み始める。
+// ============================================================
+function beginTimedSpeech(key, idx, targetEpoch, isTest) {
+  announcing = true;
+  speechSynthesis.cancel();
+  render(key, idx);
+  const v = VARIANTS[key][idx];
+  const marked = spokenMarked(v);
+  const prefixLen = plainText(marked.split("【")[0]).length;
+  const u = makeUtterance(plainText(marked), 1);
+  let reported = false;
+  u.onboundary = e => {
+    // boundaryイベント対応ブラウザでは隠し語の実測誤差を表示
+    if (!reported && e.charIndex >= prefixLen) {
+      reported = true;
+      const delta = (displayedNow() - targetEpoch) / 1000;
+      setStatus("隠し語の着弾誤差: " + (delta >= 0 ? "+" : "") + delta.toFixed(2) + "秒");
+    }
+  };
+  u.onstart = () => {
+    setSpeakBtn(true);
+    setStatus(isTest ? "ON AIR（テスト）" : "ON AIR");
+  };
+  u.onend = u.onerror = () => {
+    announcing = false;
+    setSpeakBtn(false);
+    if (isTest) {
+      endTest();
+    } else if (autoOn) {
+      scheduleNext();
+    } else {
+      countdownTarget = null;
+      setMarker(null);
+    }
+  };
+  speechSynthesis.speak(u);
+  setTimeout(pulseClock, Math.max(0, targetEpoch - displayedNow()));
+}
+
+// ---- 自動時報（実時刻の :00 / :30 に合わせて読む）----
+let autoOn = false;
+let pendingTimer = null;
+
+async function scheduleNext() {
+  if (!autoOn || simState) return;
+  const target = nextBoundary(new Date());
+  const key = keyForTarget(target);
+  const idx = Math.floor(Math.random() * VARIANTS[key].length);
+  countdownTarget = target.getTime();
+  setMarker(target.getMinutes());
+  const { offset, latency } = await calibrate(key, idx);
+  if (!autoOn || simState) return;
+  const startIn = target.getTime() - offset - latency - Date.now();
+  if (startIn < 500) {
+    // この境界には間に合わないので、過ぎてから次の境界を狙う
+    pendingTimer = setTimeout(scheduleNext, target.getTime() - Date.now() + 1500);
+    return;
+  }
+  setStatus(timeLabel(key) + "の時報を待機中");
+  pendingTimer = setTimeout(() => beginTimedSpeech(key, idx, target.getTime(), false), startIn);
+}
+
+autoBtn.addEventListener("click", () => {
+  if (!("speechSynthesis" in window)) {
+    alert("このブラウザは音声読み上げ（Web Speech API）に対応していません。");
+    return;
+  }
+  autoOn = !autoOn;
+  autoBtn.textContent = "⏰ 自動時報: " + (autoOn ? "ON" : "OFF");
+  autoBtn.classList.toggle("on", autoOn);
+  if (autoOn) {
+    scheduleNext();
+  } else {
+    clearTimeout(pendingTimer);
+    if (!simState && !announcing) {
+      countdownTarget = null;
+      setMarker(null);
+      setStatus("");
+    }
+  }
+});
+
+// ---- テスト時報（表示中のパターンの時刻を擬似時計で再現）----
+const TEST_LEAD = 4000; // 読み始めまでのカウントダウン演出
+
+testBtn.addEventListener("click", async () => {
+  if (!("speechSynthesis" in window)) {
+    alert("このブラウザは音声読み上げ（Web Speech API）に対応していません。");
+    return;
+  }
+  if (announcing || calibrating || simState) return;
+  clearTimeout(pendingTimer);
+  const key = activeKey;
+  const idx = variantIndex;
+  const { offset, latency } = await calibrate(key, idx);
+  const tgt = new Date();
+  tgt.setHours(parseInt(key, 10), key.endsWith("h") ? 30 : 0, 0, 0);
+  const targetEpoch = tgt.getTime();
+  simState = {
+    realStart: performance.now(),
+    simStartEpoch: targetEpoch - offset - latency - TEST_LEAD,
+    targetEpoch: targetEpoch,
+  };
+  countdownTarget = targetEpoch;
+  setMarker(key.endsWith("h") ? 30 : 0);
+  document.body.classList.add("testing");
+  setStatus(timeLabel(key) + "の時報テスト：時計はシミュレーション時刻です");
+  setTimeout(() => beginTimedSpeech(key, idx, targetEpoch, true), TEST_LEAD);
+});
+
+function endTest() {
+  setTimeout(() => {
+    simState = null;
+    document.body.classList.remove("testing");
+    countdownTarget = null;
+    setMarker(null);
+    if (autoOn) scheduleNext();
+  }, 1800);
+}
 
 // ============================================================
 // 起動・毎分更新
