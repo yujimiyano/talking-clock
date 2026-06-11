@@ -84,18 +84,10 @@
     letter-spacing: .02em;
   }
   .hidden-part { display: inline-block; border-radius: 6px; } /* 通常時は地の文と同化 */
-  body.revealed .hidden-part {
-    color: var(--gold);
-    background: rgba(255,201,77,.1);
-    box-shadow: inset 0 -3px 0 var(--gold);
-    padding: 0 3px;
-  }
   /* 着弾の瞬間：隠し語 → 時刻表示に変身してポップ */
   .hidden-part.morph {
     color: var(--gold);
     font-weight: 900;
-    background: none;
-    box-shadow: none;
     text-shadow: 0 0 18px rgba(255,201,77,.9), 0 0 40px rgba(255,120,60,.5);
     animation: morphPop .55s cubic-bezier(.2,1.8,.4,1) forwards;
   }
@@ -202,18 +194,6 @@
   .clock-count { color: var(--sub); font-size: 13px; }
   .clock-status { color: var(--gold); font-size: 13px; }
 
-  .reveal-box {
-    display: none;
-    margin-top: 20px;
-    background: rgba(255,201,77,.06);
-    border: 1px dashed rgba(255,201,77,.5);
-    border-radius: 18px;
-    padding: 20px 26px;
-  }
-  body.revealed .reveal-box { display: block; }
-  .reveal-time { font-size: 36px; font-weight: 900; color: var(--gold); }
-  .reveal-yomi { font-size: 16px; color: var(--gold); margin-left: 12px; font-weight: 700; }
-  .reveal-trick { margin-top: 8px; color: var(--sub); font-size: 14px; line-height: 1.8; }
   .note {
     margin-top: 22px;
     color: #5a6c92;
@@ -246,7 +226,6 @@
 
   <div class="controls">
     <button class="primary" id="speakBtn">🔊 読み上げ</button>
-    <button id="revealBtn">👁 種明かし</button>
     <button id="shuffleBtn">🔀 別の原稿</button>
     <select id="modeSelect"></select>
     <span class="variant-info" id="variantInfo"></span>
@@ -257,12 +236,6 @@
     <button id="testBtn">⏱ この時刻で時報テスト</button>
     <span class="clock-count" id="clockCount"></span>
     <span class="clock-status" id="clockStatus"></span>
-  </div>
-
-  <div class="reveal-box">
-    <span class="reveal-time" id="revealTime"></span>
-    <span class="reveal-yomi" id="revealYomi"></span>
-    <div class="reveal-trick" id="revealTrick"></div>
   </div>
 
   <details class="note">
@@ -576,13 +549,9 @@ function keyForTarget(d) {
 // 表示
 // ============================================================
 const newsText    = document.getElementById("newsText");
-const revealTime  = document.getElementById("revealTime");
-const revealYomi  = document.getElementById("revealYomi");
-const revealTrick = document.getElementById("revealTrick");
 const variantInfo = document.getElementById("variantInfo");
 const modeSelect  = document.getElementById("modeSelect");
 const speakBtn    = document.getElementById("speakBtn");
-const revealBtn   = document.getElementById("revealBtn");
 const shuffleBtn  = document.getElementById("shuffleBtn");
 const autoBtn     = document.getElementById("autoBtn");
 const testBtn     = document.getElementById("testBtn");
@@ -623,9 +592,6 @@ function render(key, index) {
     .replace(/【/g, '<span class="hidden-part">')
     .replace(/】/g, "</span>");
 
-  revealTime.textContent = timeLabel(key);
-  revealYomi.textContent = "（" + timeYomi(key) + "）";
-  revealTrick.textContent = v.trick;
   variantInfo.textContent = "原稿 " + (index + 1) + "/" + VARIANTS[key].length;
 }
 
@@ -665,16 +631,6 @@ function refresh() {
 // ============================================================
 shuffleBtn.addEventListener("click", () => {
   render(activeKey, (variantIndex + 1) % VARIANTS[activeKey].length);
-});
-
-// ============================================================
-// 種明かし
-// ============================================================
-revealBtn.addEventListener("click", () => {
-  document.body.classList.toggle("revealed");
-  revealBtn.textContent = document.body.classList.contains("revealed")
-    ? "🙈 隠す"
-    : "👁 種明かし";
 });
 
 // ============================================================
